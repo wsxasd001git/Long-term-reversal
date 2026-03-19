@@ -48,9 +48,9 @@ if (!defined('ABSPATH')) {
         <div class="ltr-controls">
             <div class="ltr-control-group">
                 <label for="ltr-lookback"><?php esc_html_e('Период формирования (мес)', 'ltr-screener'); ?></label>
-                <input type="range" id="ltr-lookback" min="24" max="60" step="6" value="<?php echo esc_attr($atts['lookback']); ?>">
+                <input type="range" id="ltr-lookback" min="12" max="60" step="3" value="<?php echo esc_attr($atts['lookback']); ?>">
                 <span class="ltr-control-value" id="ltr-lookback-value"><?php echo esc_html($atts['lookback']); ?> мес</span>
-                <p class="ltr-control-desc"><?php esc_html_e('Период, за который считаем доходность для ранжирования. Обычно 36–60 мес', 'ltr-screener'); ?></p>
+                <p class="ltr-control-desc"><?php esc_html_e('Период ранжирования. 12–24 мес смешивает LTR с momentum, 36–60 мес — классический LTR', 'ltr-screener'); ?></p>
             </div>
 
             <div class="ltr-control-group">
@@ -105,17 +105,22 @@ if (!defined('ABSPATH')) {
                 </div>
             </div>
 
-            <!-- Row 2: January Effect + Volatility Filter -->
+            <!-- Row 2: Market Trend Filter + Volatility Filter -->
             <div class="ltr-option-row">
                 <div class="ltr-option ltr-option-advanced">
                     <div class="ltr-option-header">
                         <div>
-                            <h4><?php esc_html_e('Январский эффект', 'ltr-screener'); ?></h4>
-                            <p><?php esc_html_e('Ребалансировка только в январе — большинство доходности LTR концентрируется в этом месяце', 'ltr-screener'); ?></p>
+                            <h4><?php esc_html_e('Фильтр тренда рынка', 'ltr-screener'); ?></h4>
+                            <p><?php esc_html_e('Портфель формируется только когда рынок выше своей скользящей средней — защита от «падающих ножей»', 'ltr-screener'); ?></p>
                         </div>
-                        <button class="ltr-toggle" id="ltr-january-toggle" data-enabled="false">
+                        <button class="ltr-toggle" id="ltr-trend-toggle" data-enabled="false">
                             <?php esc_html_e('Выключено', 'ltr-screener'); ?>
                         </button>
+                    </div>
+                    <div class="ltr-option-body" id="ltr-trend-body" style="display: none;">
+                        <label><?php esc_html_e('Период скользящей средней:', 'ltr-screener'); ?> <span id="ltr-trend-period-value">6</span> мес</label>
+                        <input type="range" id="ltr-trend-period" min="3" max="12" step="1" value="6">
+                        <p><?php esc_html_e('Рынок «вверх» = равновзвешенный индекс сейчас выше, чем N мес назад. Иначе — пропускаем ребалансировку', 'ltr-screener'); ?></p>
                     </div>
                 </div>
 
@@ -173,8 +178,8 @@ if (!defined('ABSPATH')) {
                 <span class="ltr-metric-value" id="ltr-trades">-</span>
             </div>
             <div class="ltr-metric">
-                <span class="ltr-metric-label"><?php esc_html_e('Январская доходность', 'ltr-screener'); ?></span>
-                <span class="ltr-metric-value" id="ltr-january-return">-</span>
+                <span class="ltr-metric-label"><?php esc_html_e('Win Rate', 'ltr-screener'); ?></span>
+                <span class="ltr-metric-value" id="ltr-win-rate">-</span>
             </div>
         </div>
 
@@ -196,7 +201,7 @@ if (!defined('ABSPATH')) {
                 <div>
                     <h3><?php esc_html_e('Текущие рекомендации', 'ltr-screener'); ?></h3>
                     <p id="ltr-recommendations-date"></p>
-                    <p id="ltr-january-note" class="ltr-january-note" style="display:none;"></p>
+                    <p id="ltr-trend-note" class="ltr-trend-note" style="display:none;"></p>
                 </div>
                 <div class="ltr-recommendations-info">
                     <div>

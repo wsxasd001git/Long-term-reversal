@@ -254,15 +254,16 @@
 }
 
 .ltr-metric-primary {
-    background: linear-gradient(135deg, #4c1d95, #7c3aed);
-    color: #fff;
+    background: #fff;
+    border: 1px solid #ddd6fe;
+    border-top: 3px solid #7c3aed;
     border-radius: 10px;
     padding: 16px;
     text-align: center;
 }
 
-.ltr-metric-primary .ltr-metric-label { color: rgba(255,255,255,0.8); }
-.ltr-metric-primary .ltr-metric-value { color: #fff; }
+.ltr-metric-primary .ltr-metric-label { color: #5b21b6; font-weight: 700; }
+.ltr-metric-primary .ltr-metric-value { color: #1e293b; font-size: 1.35rem; }
 
 .ltr-metrics-secondary {
     display: grid;
@@ -360,12 +361,15 @@
     color: #64748b;
 }
 
-.ltr-january-note {
+.ltr-trend-note {
     font-size: 0.82rem !important;
-    color: #d97706 !important;
     margin-top: 4px !important;
     font-style: italic;
+    font-weight: 600;
 }
+
+.ltr-trend-note.ltr-trend-up   { color: #059669 !important; }
+.ltr-trend-note.ltr-trend-down { color: #dc2626 !important; }
 
 .ltr-recommendations-info {
     display: flex;
@@ -499,17 +503,6 @@
 
 .ltr-history-row:hover td { background: #faf5ff; }
 
-.ltr-jan-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #92400e;
-    background: #fef3c7;
-    border: 1px solid #f59e0b;
-    padding: 1px 6px;
-    border-radius: 10px;
-    margin-left: 6px;
-    vertical-align: middle;
-}
 
 .ltr-details-btn {
     padding: 4px 12px;

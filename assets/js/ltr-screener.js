@@ -5,7 +5,7 @@
  * Algorithm:
  *   Formation return = TotalReturn( t - skip - lookback  →  t - skip )
  *   Select BOTTOM N stocks (biggest losers) → buy at t, sell at t + holding
- *   Optional: only rebalance in January (January Effect)
+ *   Optional market trend filter: skip rebalance if equal-weighted index is below N-month avg
  *   Optional: weight proportional to |formation return| (bigger losers get more weight)
  */
 
@@ -20,14 +20,15 @@
     let tickersCache = null;
 
     let settings = {
-        lookbackPeriod:    36,
-        skipPeriod:        12,
-        holdingPeriod:     12,
-        topN:              10,
-        useDividends:      true,
-        useVolFilter:      false,
-        maxVol:            60,
-        useJanuaryEffect:  false,
+        lookbackPeriod:     36,
+        skipPeriod:         12,
+        holdingPeriod:      12,
+        topN:               10,
+        useDividends:       true,
+        useVolFilter:       false,
+        maxVol:             60,
+        useMarketTrend:     false,
+        marketTrendPeriod:  6,
         useReturnWeighting: false
     };
 
@@ -82,6 +83,12 @@
             debouncedRecalculate();
         });
 
+        $('#ltr-trend-period').on('input', function() {
+            settings.marketTrendPeriod = parseInt($(this).val());
+            $('#ltr-trend-period-value').text(settings.marketTrendPeriod);
+            debouncedRecalculate();
+        });
+
         $('#ltr-dividends-toggle').on('click', function() {
             settings.useDividends = !settings.useDividends;
             updateToggle($(this), settings.useDividends);
@@ -100,9 +107,10 @@
             debouncedRecalculate();
         });
 
-        $('#ltr-january-toggle').on('click', function() {
-            settings.useJanuaryEffect = !settings.useJanuaryEffect;
-            updateToggle($(this), settings.useJanuaryEffect);
+        $('#ltr-trend-toggle').on('click', function() {
+            settings.useMarketTrend = !settings.useMarketTrend;
+            updateToggle($(this), settings.useMarketTrend);
+            $('#ltr-trend-body').toggle(settings.useMarketTrend);
             debouncedRecalculate();
         });
 
@@ -231,6 +239,33 @@
         return all.filter(t => priceData[idx][t] && priceData[idx][t] > 0);
     }
 
+    // ── Market trend filter ───────────────────────────────────────────────────
+    /**
+     * Returns true when the equal-weighted market index at row i is higher
+     * than it was marketTrendPeriod months ago (i.e., market is in uptrend).
+     * When there is not enough history, defaults to true (trade allowed).
+     */
+    function isMarketUptrend(i) {
+        const pastIdx = i - settings.marketTrendPeriod;
+        if (pastIdx < 0) return true;
+
+        const tickers = getActiveTickers(i);
+        let sumCurrent = 0, sumPast = 0, count = 0;
+
+        tickers.forEach(ticker => {
+            const curr = priceData[i][ticker];
+            const past = priceData[pastIdx][ticker];
+            if (curr && past && curr > 0 && past > 0) {
+                sumCurrent += curr;
+                sumPast    += past;
+                count++;
+            }
+        });
+
+        if (count === 0) return true;
+        return (sumCurrent / count) > (sumPast / count);
+    }
+
     // ── LTR score calculation ─────────────────────────────────────────────────
     /**
      * Calculate LTR scores at row index i.
@@ -326,16 +361,14 @@
         let cash = 100000;
         const portfolioValues = [];
         const detailedTrades  = [];
-
-        // January-effect statistics
-        let januaryReturns    = [];
-        let nonJanuaryReturns = [];
+        let skippedByTrend    = 0;
 
         for (let i = minStartIdx; i < priceData.length - settings.holdingPeriod; i += settings.holdingPeriod) {
             const entryDate = new Date(priceData[i].Time);
 
-            // January effect: skip rebalancing if not January
-            if (settings.useJanuaryEffect && entryDate.getMonth() !== 0) {
+            // Market trend filter: skip rebalancing when market is in downtrend
+            if (settings.useMarketTrend && !isMarketUptrend(i)) {
+                skippedByTrend++;
                 continue;
             }
 
@@ -384,18 +417,10 @@
 
             cash *= (1 + periodReturn);
 
-            // Track January vs non-January returns
-            if (entryDate.getMonth() === 0) {
-                januaryReturns.push(periodReturn * 100);
-            } else {
-                nonJanuaryReturns.push(periodReturn * 100);
-            }
-
             portfolioValues.push({
                 date:   formatDate(entryDate),
                 value:  cash,
-                return: periodReturn * 100,
-                isJanuary: entryDate.getMonth() === 0
+                return: periodReturn * 100
             });
 
             detailedTrades.push({
@@ -404,7 +429,6 @@
                 totalReturn: (periodReturn * 100).toFixed(2),
                 stockCount:  stockDetails.length,
                 stocks:      stockDetails,
-                isJanuary:   entryDate.getMonth() === 0
             });
         }
 
@@ -445,13 +469,10 @@
             if (dd < maxDrawdown) maxDrawdown = dd;
         });
 
-        // January effect stats
-        const avgJanuaryReturn    = januaryReturns.length > 0
-            ? januaryReturns.reduce((a, b) => a + b, 0) / januaryReturns.length
-            : null;
-        const avgNonJanuaryReturn = nonJanuaryReturns.length > 0
-            ? nonJanuaryReturns.reduce((a, b) => a + b, 0) / nonJanuaryReturns.length
-            : null;
+        // Win rate
+        const winRate = portfolioValues.length > 0
+            ? portfolioValues.filter(v => v.return >= 0).length / portfolioValues.length * 100
+            : 0;
 
         // Current recommendations (last data point)
         const lastIdx = priceData.length - 1;
@@ -459,10 +480,10 @@
         if (lastIdx >= minStartIdx) {
             const result = calcLTRAtIndex(lastIdx);
             if (result) {
-                const isJanuary = result.date.getMonth() === 0;
+                const marketUp = !settings.useMarketTrend || isMarketUptrend(lastIdx);
                 currentRecs = {
-                    date:        formatDate(result.date),
-                    isJanuary,
+                    date:     formatDate(result.date),
+                    marketUp,
                     stocks: result.selectedStocks.map((s, idx) => ({
                         ticker:          s.ticker,
                         price:           s.price.toFixed(2),
@@ -477,17 +498,16 @@
         }
 
         updateMetrics({
-            totalReturn:   totalReturn.toFixed(2),
-            annualReturn:  annualReturn.toFixed(2),
-            avgReturn:     avgReturn.toFixed(2),
-            volatility:    volatility.toFixed(2),
-            sharpeRatio:   sharpeRatio.toFixed(2),
-            sortinoRatio:  sortinoRatio.toFixed(2),
-            maxDrawdown:   maxDrawdown.toFixed(2),
-            trades:        detailedTrades.length,
-            years:         totalYears.toFixed(1),
-            avgJanuaryReturn,
-            avgNonJanuaryReturn
+            totalReturn:  totalReturn.toFixed(2),
+            annualReturn: annualReturn.toFixed(2),
+            avgReturn:    avgReturn.toFixed(2),
+            volatility:   volatility.toFixed(2),
+            sharpeRatio:  sharpeRatio.toFixed(2),
+            sortinoRatio: sortinoRatio.toFixed(2),
+            maxDrawdown:  maxDrawdown.toFixed(2),
+            trades:       detailedTrades.length,
+            years:        totalYears.toFixed(1),
+            winRate:      winRate.toFixed(1)
         });
 
         updateCharts(portfolioValues);
@@ -495,9 +515,7 @@
         updateHistory(detailedTrades);
         updateTips({
             sharpeRatio, sortinoRatio, maxDrawdown, annualReturn,
-            avgJanuaryReturn, avgNonJanuaryReturn,
-            januaryCount: januaryReturns.length,
-            nonJanuaryCount: nonJanuaryReturns.length
+            winRate, skippedByTrend, totalPeriods: detailedTrades.length + skippedByTrend
         });
     }
 
@@ -526,15 +544,11 @@
         $('#ltr-volatility').text(m.volatility + '%');
         $('#ltr-trades').text(m.trades + ' за ' + m.years + ' лет');
 
-        if (m.avgJanuaryReturn !== null) {
-            const $janEl = $('#ltr-january-return');
-            $janEl.text(m.avgJanuaryReturn.toFixed(2) + '%');
-            $janEl.removeClass('ltr-positive ltr-negative');
-            if (m.avgJanuaryReturn > 0) $janEl.addClass('ltr-positive');
-            else if (m.avgJanuaryReturn < 0) $janEl.addClass('ltr-negative');
-        } else {
-            $('#ltr-january-return').text('нет данных');
-        }
+        const $wr = $('#ltr-win-rate');
+        $wr.text(m.winRate + '%');
+        $wr.removeClass('ltr-positive ltr-negative');
+        if (parseFloat(m.winRate) >= 50) $wr.addClass('ltr-positive');
+        else $wr.addClass('ltr-negative');
     }
 
     function updateCharts(portfolioValues) {
@@ -555,31 +569,19 @@
                     backgroundColor: 'rgba(124, 58, 237, 0.08)',
                     fill: true,
                     tension: 0.1,
-                    pointRadius: portfolioValues.map(v => v.isJanuary ? 5 : 2),
-                    pointBackgroundColor: portfolioValues.map(v =>
-                        v.isJanuary ? '#f59e0b' : '#7c3aed'
-                    )
+                    pointRadius: 2,
+                    pointBackgroundColor: '#7c3aed'
                 }]
             },
             options: {
                 responsive: true,
-                plugins: {
-                    legend: { position: 'top' },
-                    tooltip: {
-                        callbacks: {
-                            afterLabel: ctx => {
-                                const v = portfolioValues[ctx.dataIndex];
-                                return v.isJanuary ? 'Январская точка' : '';
-                            }
-                        }
-                    }
-                },
+                plugins: { legend: { position: 'top' } },
                 scales: { y: { beginAtZero: false } }
             }
         });
 
-        const recent       = portfolioValues.slice(-60);
-        const returnsCtx   = document.getElementById('ltr-returns-chart').getContext('2d');
+        const recent     = portfolioValues.slice(-60);
+        const returnsCtx = document.getElementById('ltr-returns-chart').getContext('2d');
         charts.returns = new Chart(returnsCtx, {
             type: 'bar',
             data: {
@@ -587,24 +589,14 @@
                 datasets: [{
                     label: 'Доходность периода (%)',
                     data: recent.map(v => v.return),
-                    backgroundColor: recent.map(v => {
-                        if (v.isJanuary) return 'rgba(245, 158, 11, 0.8)';
-                        return v.return >= 0
-                            ? 'rgba(16, 185, 129, 0.7)'
-                            : 'rgba(239, 68, 68, 0.7)';
-                    })
+                    backgroundColor: recent.map(v =>
+                        v.return >= 0 ? 'rgba(124, 58, 237, 0.6)' : 'rgba(239, 68, 68, 0.7)'
+                    )
                 }]
             },
             options: {
                 responsive: true,
-                plugins: {
-                    legend: { position: 'top' },
-                    tooltip: {
-                        callbacks: {
-                            afterLabel: ctx => recent[ctx.dataIndex].isJanuary ? 'Январь' : ''
-                        }
-                    }
-                }
+                plugins: { legend: { position: 'top' } }
             }
         });
     }
@@ -616,11 +608,13 @@
         $('#ltr-portfolio-size').text(recs.portfolioSize);
         $('#ltr-weight-scheme').text(settings.useReturnWeighting ? 'Пропорционально убытку' : 'Равный вес');
 
-        const $note = $('#ltr-january-note');
-        if (settings.useJanuaryEffect) {
-            $note.show().text(recs.isJanuary
-                ? 'Сейчас январь — ребалансировка актуальна.'
-                : 'Январский эффект включён. Следующая ребалансировка — в январе.');
+        const $note = $('#ltr-trend-note');
+        if (settings.useMarketTrend) {
+            $note.show().text(recs.marketUp
+                ? 'Рынок в аптренде — ребалансировка актуальна.'
+                : 'Рынок в даунтренде — фильтр заблокировал бы открытие позиций.');
+            $note.toggleClass('ltr-trend-up', recs.marketUp)
+                 .toggleClass('ltr-trend-down', !recs.marketUp);
         } else {
             $note.hide();
         }
@@ -662,11 +656,10 @@
 
         trades.forEach((trade, idx) => {
             const retClass = parseFloat(trade.totalReturn) >= 0 ? 'ltr-positive' : 'ltr-negative';
-            const janMark  = trade.isJanuary ? ' <span class="ltr-jan-badge">ЯНВ</span>' : '';
 
             $tbody.append(`
                 <tr class="ltr-history-row" data-idx="${idx}">
-                    <td>${trade.date}${janMark}</td>
+                    <td>${trade.date}</td>
                     <td>${trade.sellDate}</td>
                     <td>${trade.stockCount}</td>
                     <td class="${retClass}">${trade.totalReturn}%</td>
@@ -707,23 +700,28 @@
     function updateTips(m) {
         const tips = [];
 
-        // January effect analysis
-        if (m.avgJanuaryReturn !== null && m.januaryCount > 0) {
-            const janVsOther = m.avgNonJanuaryReturn !== null
-                ? ' vs ' + m.avgNonJanuaryReturn.toFixed(2) + '% в остальные месяцы'
-                : '';
+        // Win rate
+        if (m.winRate >= 55) {
+            tips.push('Win Rate ' + m.winRate.toFixed(1) + '% — более половины ребалансировок прибыльны. Стратегия демонстрирует устойчивое преимущество.');
+        } else if (m.winRate < 45) {
+            tips.push('Win Rate ' + m.winRate.toFixed(1) + '% — менее половины периодов прибыльны. LTR может работать через редкие крупные выигрыши; оцените среднюю доходность позитивных vs негативных периодов.');
+        }
+
+        // Market trend filter
+        if (settings.useMarketTrend && m.totalPeriods > 0) {
+            const skippedPct = (m.skippedByTrend / m.totalPeriods * 100).toFixed(1);
             tips.push(
-                'Средняя доходность в январе: ' + m.avgJanuaryReturn.toFixed(2) + '%' + janVsOther +
-                ' (на основе ' + m.januaryCount + ' январских периодов).'
+                'Фильтр тренда заблокировал ' + m.skippedByTrend + ' из ' + m.totalPeriods +
+                ' ребалансировок (' + skippedPct + '%) — в эти периоды капитал оставался в кэше.'
             );
-            if (m.avgNonJanuaryReturn !== null && m.avgJanuaryReturn > m.avgNonJanuaryReturn * 1.5) {
-                tips.push('Подтверждается январский эффект: январская доходность значительно превышает среднюю за другие месяцы.');
+            if (m.skippedByTrend === 0) {
+                tips.push('Фильтр тренда не заблокировал ни одного периода. Попробуйте увеличить период скользящей средней.');
             }
         }
 
         // Performance tips
         if (m.sharpeRatio > 0.8) {
-            tips.push('Хороший коэффициент Шарпа (' + m.sharpeRatio.toFixed(2) + '): стратегия даёт достаточную доходность за принятый риск.');
+            tips.push('Хороший коэффициент Шарпа (' + m.sharpeRatio.toFixed(2) + '): достаточная доходность за принятый риск.');
         }
         if (m.sharpeRatio < 0.3) {
             tips.push('Низкий коэффициент Шарпа. Попробуйте увеличить период формирования (48–60 мес) или включить фильтр волатильности.');
@@ -732,7 +730,7 @@
             tips.push('Коэффициент Сортино (' + m.sortinoRatio.toFixed(2) + ') заметно выше Шарпа — стратегия асимметрична в пользу положительных периодов.');
         }
         if (Math.abs(m.maxDrawdown) > 40) {
-            tips.push('Высокая просадка (' + m.maxDrawdown.toFixed(1) + '%). Контрарные стратегии склонны к большим просадкам при затяжных трендах. Рассмотрите фильтр волатильности.');
+            tips.push('Высокая просадка (' + m.maxDrawdown.toFixed(1) + '%). Контрарные стратегии склонны к большим просадкам при затяжных трендах. Рассмотрите фильтр тренда рынка или фильтр волатильности.');
         }
         if (m.annualReturn > 0) {
             tips.push('Годовая доходность: ' + m.annualReturn.toFixed(2) + '%.');
@@ -742,17 +740,20 @@
         if (settings.lookbackPeriod < 36) {
             tips.push('Период формирования менее 36 мес может смешать LTR с momentum-эффектом. Рекомендуется 36–60 мес.');
         }
+        if (settings.lookbackPeriod < 24) {
+            tips.push('При периоде формирования 12–24 мес стратегия фактически превращается в краткосрочный contrarian — эффект отличается от классического LTR.');
+        }
         if (settings.skipPeriod < 12) {
             tips.push('Skip-период менее 12 мес не полностью устраняет краткосрочный momentum (Jegadeesh & Titman, 1993). Рекомендуется 12 мес.');
         }
         if (settings.useReturnWeighting) {
-            tips.push('Взвешивание по убытку: акции с наибольшим падением получают больший вес — усиливает контрарный сигнал, но повышает концентрацию риска.');
+            tips.push('Взвешивание по убытку: акции с наибольшим падением получают больший вес — усиливает контрарный сигнал, но повышает концентрацию в дистрессовых позициях.');
         }
         if (settings.useVolFilter) {
             tips.push('Фильтр волатильности активен (макс. ' + settings.maxVol + '% годовых): исключаются дистрессовые позиции с аномально высоким риском.');
         }
         if (!settings.useDividends) {
-            tips.push('Дивиденды отключены. Для долгосрочных аутсайдеров дивидендная доходность часто выше среднего — включение дивидендов даёт более реалистичную картину.');
+            tips.push('Дивиденды отключены. Для долгосрочных аутсайдеров дивидендная доходность часто выше среднего — включение даёт более реалистичный результат.');
         }
 
         const $tips = $('#ltr-tips-content').empty();
