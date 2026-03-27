@@ -565,12 +565,12 @@
                 datasets: [{
                     label: 'Стоимость портфеля (руб)',
                     data: portfolioValues.map(v => v.value),
-                    borderColor: '#7c3aed',
-                    backgroundColor: 'rgba(124, 58, 237, 0.08)',
+                    borderColor: '#557C4B',
+                    backgroundColor: 'rgba(85, 124, 75, 0.08)',
                     fill: true,
                     tension: 0.1,
                     pointRadius: 2,
-                    pointBackgroundColor: '#7c3aed'
+                    pointBackgroundColor: '#557C4B'
                 }]
             },
             options: {
@@ -590,7 +590,7 @@
                     label: 'Доходность периода (%)',
                     data: recent.map(v => v.return),
                     backgroundColor: recent.map(v =>
-                        v.return >= 0 ? 'rgba(124, 58, 237, 0.6)' : 'rgba(239, 68, 68, 0.7)'
+                        v.return >= 0 ? 'rgba(85, 124, 75, 0.6)' : 'rgba(227, 45, 67, 0.7)'
                     )
                 }]
             },

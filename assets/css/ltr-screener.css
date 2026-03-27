@@ -14,7 +14,7 @@
 
 /* ── Header ─────────────────────────────────────────────────────────────── */
 .ltr-header {
-    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%);
+    background: linear-gradient(135deg, #3d5c35 0%, #557C4B 100%);
     color: #fff;
     padding: 32px 28px 24px;
     border-radius: 12px;
@@ -84,7 +84,7 @@
     width: 36px;
     height: 36px;
     border: 3px solid #e2e8f0;
-    border-top-color: #7c3aed;
+    border-top-color: #557C4B;
     border-radius: 50%;
     animation: ltr-spin 0.75s linear infinite;
     margin: 0 auto 16px;
@@ -127,7 +127,7 @@
 
 .ltr-control-group input[type="range"] {
     width: 100%;
-    accent-color: #7c3aed;
+    accent-color: #557C4B;
     cursor: pointer;
 }
 
@@ -135,7 +135,7 @@
     display: block;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #7c3aed;
+    color: #557C4B;
     margin: 4px 0 2px;
 }
 
@@ -170,8 +170,8 @@
 }
 
 .ltr-option-advanced {
-    border-color: #c4b5fd;
-    background: #faf5ff;
+    border-color: #e0d9d0;
+    background: #F0EBE3;
 }
 
 .ltr-option-header {
@@ -210,7 +210,7 @@
 
 .ltr-option-body input[type="range"] {
     width: 100%;
-    accent-color: #7c3aed;
+    accent-color: #557C4B;
 }
 
 .ltr-option-body p {
@@ -235,8 +235,8 @@
 }
 
 .ltr-toggle.active {
-    border-color: #7c3aed;
-    background: #7c3aed;
+    border-color: #557C4B;
+    background: #557C4B;
     color: #fff;
 }
 
@@ -255,14 +255,14 @@
 
 .ltr-metric-primary {
     background: #fff;
-    border: 1px solid #ddd6fe;
-    border-top: 3px solid #7c3aed;
+    border: 1px solid #c8d8c4;
+    border-top: 3px solid #557C4B;
     border-radius: 10px;
     padding: 16px;
     text-align: center;
 }
 
-.ltr-metric-primary .ltr-metric-label { color: #5b21b6; font-weight: 700; }
+.ltr-metric-primary .ltr-metric-label { color: #3d5c35; font-weight: 700; }
 .ltr-metric-primary .ltr-metric-value { color: #1e293b; font-size: 1.35rem; }
 
 .ltr-metrics-secondary {
@@ -301,8 +301,8 @@
 }
 
 /* Coloured values */
-.ltr-positive { color: #10b981 !important; }
-.ltr-negative { color: #ef4444 !important; }
+.ltr-positive { color: #557C4B !important; }
+.ltr-negative { color: #E32D43 !important; }
 
 /* ── Charts ─────────────────────────────────────────────────────────────── */
 .ltr-charts {
@@ -399,8 +399,8 @@
 }
 
 .ltr-stock-card {
-    background: #faf5ff;
-    border: 1px solid #c4b5fd;
+    background: #fff;
+    border: 1px solid #e2e8f0;
     border-radius: 10px;
     padding: 14px;
 }
@@ -415,13 +415,13 @@
 .ltr-stock-ticker {
     font-weight: 700;
     font-size: 1rem;
-    color: #4c1d95;
+    color: #557C4B;
 }
 
 .ltr-stock-rank {
     font-size: 0.75rem;
-    color: #7c3aed;
-    background: #ede9fe;
+    color: #557C4B;
+    background: rgba(85, 124, 75, 0.12);
     padding: 2px 7px;
     border-radius: 10px;
     margin-left: 6px;
@@ -443,8 +443,8 @@
     color: #64748b;
 }
 
-.ltr-weight { color: #7c3aed; font-weight: 600; }
-.ltr-high-vol { color: #ef4444; font-weight: 600; }
+.ltr-weight { color: #557C4B; font-weight: 600; }
+.ltr-high-vol { color: #E32D43; font-weight: 600; }
 
 .ltr-recommendations-tip {
     margin-top: 8px;
@@ -501,21 +501,21 @@
     color: #334155;
 }
 
-.ltr-history-row:hover td { background: #faf5ff; }
+.ltr-history-row:hover td { background: #F0EBE3; }
 
 
 .ltr-details-btn {
     padding: 4px 12px;
     border-radius: 6px;
-    border: 1px solid #c4b5fd;
-    background: #faf5ff;
-    color: #7c3aed;
+    border: 1px solid #e2e8f0;
+    background: #F0EBE3;
+    color: #557C4B;
     font-size: 0.8rem;
     cursor: pointer;
     font-weight: 600;
 }
 
-.ltr-details-btn:hover { background: #ede9fe; }
+.ltr-details-btn:hover { background: #e8dfd6; }
 
 .ltr-details-grid {
     display: grid;
@@ -540,15 +540,15 @@
 
 .ltr-detail-ticker {
     font-weight: 700;
-    color: #4c1d95;
+    color: #557C4B;
 }
 
 .ltr-detail-body { color: #64748b; line-height: 1.7; }
 
 /* ── Tips ───────────────────────────────────────────────────────────────── */
 .ltr-tips {
-    background: #faf5ff;
-    border: 1px solid #c4b5fd;
+    background: #F0EBE3;
+    border: 1px solid #e0d9d0;
     border-radius: 10px;
     padding: 20px 24px;
 }
@@ -557,14 +557,14 @@
     margin: 0 0 12px;
     font-size: 0.95rem;
     font-weight: 700;
-    color: #4c1d95;
+    color: #557C4B;
 }
 
 #ltr-tips-content p {
     margin: 0 0 8px;
     padding: 10px 14px;
     background: #fff;
-    border-left: 3px solid #7c3aed;
+    border-left: 3px solid #557C4B;
     border-radius: 0 6px 6px 0;
     font-size: 0.85rem;
     color: #334155;
